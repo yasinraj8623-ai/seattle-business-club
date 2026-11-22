@@ -204,7 +204,7 @@ const Form = () => {
           disabled={pending || state.ok}
           className="group cursor-pointer flex w-full items-center justify-center gap-2 rounded-xs bg-[#5B9CFF] hover:bg-[#4A5DF9] hover:bg-[radial-gradient(47.16%_130.25%_at_68.75%_-16.25%,rgba(255,255,255,0.30)_0%,rgba(255,255,255,0)_100%)] shadow-[0_10px_15px_-3px_rgba(0,0,0,0.10),0_4px_6px_-4px_rgba(0,0,0,0.10)] px-6 py-4 font-semibold text-[rgba(11,11,19,0.70)] hover:text-white transition-colors duration-300 ease-out disabled:cursor-not-allowed disabled:opacity-60"
         >
-          <span>{state.ok ? "Application Sent" : pending ? "Sending..." : "Submit Application"}</span>
+          <span>{state.ok ? "Request sent" : pending ? "Loading.." : "Submit request"}</span>
           <SendIcon className="stroke-current group-hover:stroke-current" />
         </button>
       </HoverScale>
