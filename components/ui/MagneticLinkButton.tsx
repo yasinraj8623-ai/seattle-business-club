@@ -71,7 +71,7 @@ export default function MagneticLinkButton({
       href={href}
       initial="rest"
       whileHover="hover"
-      className={`relative inline-flex items-center ${styles.wrapper} backdrop-blur-[10px] p-0.5 overflow-hidden ${className}`}
+      className={`relative inline-flex shrink-0 items-center whitespace-nowrap ${styles.wrapper} backdrop-blur-[10px] p-0.5 overflow-hidden ${className}`}
     >
       <span className="relative overflow-hidden px-4.5 py-2.5 h-5 flex items-center">
         <span className="block relative">

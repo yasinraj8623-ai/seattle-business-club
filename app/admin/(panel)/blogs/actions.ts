@@ -2,10 +2,8 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { eq } from "drizzle-orm";
 import { z } from "zod";
-import { db } from "@/db";
-import { blogs } from "@/db/schema";
+import { serverDb } from "@/lib/supabase/server";
 import { requireAdmin } from "@/lib/admin-auth";
 import { readTimeMinutes, slugify } from "@/lib/blog";
 import { blogSchema, type BlogInput } from "@/lib/blog-validation";
@@ -30,20 +28,17 @@ function toValues(d: BlogInput) {
     slug: d.slug ?? (slugify(d.title) || `post-${Date.now().toString(36)}`),
     title: d.title,
     excerpt: d.excerpt,
-    coverImage: d.coverImage,
-    authorName: d.authorName,
-    publishedAt: d.publishedAt,
+    cover_image: d.coverImage,
+    author_name: d.authorName,
+    published_at: d.publishedAt,
     published: d.published,
-    contentJson: JSON.parse(d.contentJson) as Record<string, unknown>,
-    contentHtml: d.contentHtml,
-    readTime: readTimeMinutes(d.contentHtml),
+    content_json: JSON.parse(d.contentJson) as Record<string, unknown>,
+    content_html: d.contentHtml,
+    read_time: readTimeMinutes(d.contentHtml),
   };
 }
 
-function isUniqueViolation(err: unknown) {
-  const e = err as { code?: string; cause?: { code?: string } };
-  return e?.code === "23505" || e?.cause?.code === "23505";
-}
+const isUniqueViolation = (err: unknown) => (err as { code?: string })?.code === "23505";
 
 function refresh() {
   revalidatePath("/admin/blogs");
@@ -58,7 +53,8 @@ export async function createBlog(_prev: BlogState, formData: FormData): Promise<
   if (!data) return { ok: false, errors };
 
   try {
-    await db.insert(blogs).values(toValues(data));
+    const db = await serverDb();
+    await db.from("blogs").insert(toValues(data)).throwOnError();
   } catch (err) {
     if (isUniqueViolation(err)) return { ok: false, errors: { slug: "This slug is already in use" } };
     console.error("createBlog failed", err);
@@ -77,10 +73,8 @@ export async function updateBlog(id: string, _prev: BlogState, formData: FormDat
   if (!data) return { ok: false, errors };
 
   try {
-    await db
-      .update(blogs)
-      .set({ ...toValues(data), updatedAt: new Date() })
-      .where(eq(blogs.id, id));
+    const db = await serverDb();
+    await db.from("blogs").update(toValues(data)).eq("id", id).throwOnError();
   } catch (err) {
     if (isUniqueViolation(err)) return { ok: false, errors: { slug: "This slug is already in use" } };
     console.error("updateBlog failed", err);
@@ -96,7 +90,8 @@ export async function deleteBlog(id: string): Promise<ActionResult> {
   if (!z.uuid().safeParse(id).success) return { ok: false, error: "Invalid post." };
 
   try {
-    await db.delete(blogs).where(eq(blogs.id, id));
+    const db = await serverDb();
+    await db.from("blogs").delete().eq("id", id).throwOnError();
   } catch (err) {
     console.error("deleteBlog failed", err);
     return { ok: false, error: "Could not delete post." };

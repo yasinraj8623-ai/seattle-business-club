@@ -5,9 +5,8 @@ import { cache } from "react";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { and, desc, eq, ne } from "drizzle-orm";
-import { db } from "@/db";
-import { blogs } from "@/db/schema";
+import { publicDb } from "@/lib/supabase/public";
+import { BLOG_CARD_COLUMNS, BLOG_COLUMNS, type BlogRow } from "@/lib/types";
 import JsonLd from "@/components/JsonLd";
 import { FadeIn, Reveal, StaggerGroup } from "@/components/motion/reveal";
 import { formatEventDate } from "@/lib/events";
@@ -18,12 +17,14 @@ const siteUrl = "https://seattlebusinessclub.com";
 type Props = { params: Promise<{ slug: string }> };
 
 const getPost = cache(async (slug: string) => {
-  const [post] = await db
-    .select()
-    .from(blogs)
-    .where(and(eq(blogs.slug, slug), eq(blogs.published, true)))
-    .limit(1);
-  return post;
+  const { data } = await publicDb()
+    .from("blogs")
+    .select(BLOG_COLUMNS)
+    .eq("slug", slug)
+    .eq("published", true)
+    .maybeSingle()
+    .throwOnError();
+  return data as unknown as BlogRow | null;
 });
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -57,20 +58,16 @@ export default async function BlogPostPage({ params }: Props) {
   const post = await getPost(slug);
   if (!post) notFound();
 
-  const more = await db
-    .select({
-      slug: blogs.slug,
-      title: blogs.title,
-      excerpt: blogs.excerpt,
-      coverImage: blogs.coverImage,
-      authorName: blogs.authorName,
-      publishedAt: blogs.publishedAt,
-      readTime: blogs.readTime,
-    })
-    .from(blogs)
-    .where(and(eq(blogs.published, true), ne(blogs.id, post.id)))
-    .orderBy(desc(blogs.publishedAt), desc(blogs.createdAt))
-    .limit(3);
+  const { data: others } = await publicDb()
+    .from("blogs")
+    .select(BLOG_CARD_COLUMNS)
+    .eq("published", true)
+    .neq("id", post.id)
+    .order("published_at", { ascending: false })
+    .order("created_at", { ascending: false })
+    .limit(3)
+    .throwOnError();
+  const more = (others ?? []) as unknown as BlogRow[];
 
   const schema = {
     "@context": "https://schema.org",
@@ -79,7 +76,7 @@ export default async function BlogPostPage({ params }: Props) {
     description: post.excerpt,
     image: new URL(post.coverImage, siteUrl).toString(),
     datePublished: post.publishedAt,
-    dateModified: post.updatedAt.toISOString(),
+    dateModified: new Date(post.updatedAt).toISOString(),
     author: { "@type": "Person", name: post.authorName },
     publisher: { "@id": `${siteUrl}/#organization` },
     mainEntityOfPage: `${siteUrl}/blogs/${post.slug}`,

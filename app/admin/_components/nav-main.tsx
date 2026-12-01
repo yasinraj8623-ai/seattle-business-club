@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarDays, LayoutDashboard, Newspaper, Users, type LucideIcon } from "lucide-react";
+import { Boxes, CalendarDays, FolderTree, LayoutDashboard, Package, ShoppingBag, Newspaper, UserRoundCheck, Users, type LucideIcon } from "lucide-react";
 import {
   SidebarGroup,
   SidebarGroupLabel,
@@ -16,7 +16,19 @@ type Item = { label: string; href: string; icon: LucideIcon };
 
 const groups: { label: string; items: Item[] }[] = [
   { label: "Overview", items: [{ label: "Dashboard", href: "/admin/dashboard", icon: LayoutDashboard }] },
-  { label: "Membership", items: [{ label: "Applications", href: "/admin/applications", icon: Users }] },
+  { label: "Membership", items: [
+    { label: "Applications", href: "/admin/applications", icon: Users },
+    { label: "Members", href: "/admin/members", icon: UserRoundCheck },
+  ] },
+  {
+    label: "Shop",
+    items: [
+      { label: "Orders", href: "/admin/orders", icon: ShoppingBag },
+      { label: "Products", href: "/admin/products", icon: Package },
+      { label: "Inventory", href: "/admin/inventory", icon: Boxes },
+      { label: "Categories", href: "/admin/categories", icon: FolderTree },
+    ],
+  },
   {
     label: "Content",
     items: [

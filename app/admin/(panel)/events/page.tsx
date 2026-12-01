@@ -1,7 +1,6 @@
 import Link from "next/link";
-import { asc, desc } from "drizzle-orm";
-import { db } from "@/db";
-import { events } from "@/db/schema";
+import { serverDb } from "@/lib/supabase/server";
+import { EVENT_COLUMNS, type EventRow } from "@/lib/types";
 import { requireAdmin } from "@/lib/admin-auth";
 import { BADGE_LABEL, formatEventDate, formatTime, seattleToday } from "@/lib/events";
 import { Button } from "@/components/ui/shadcn/button";
@@ -11,7 +10,14 @@ import DeleteEventButton from "./_components/DeleteEventButton";
 export default async function AdminEventsPage() {
   await requireAdmin();
 
-  const rows = await db.select().from(events).orderBy(desc(events.date), asc(events.startTime));
+  const db = await serverDb();
+  const { data } = await db
+    .from("events")
+    .select(EVENT_COLUMNS)
+    .order("date", { ascending: false })
+    .order("start_time")
+    .throwOnError();
+  const rows = (data ?? []) as unknown as EventRow[];
   const today = seattleToday();
 
   return (

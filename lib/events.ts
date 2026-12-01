@@ -1,4 +1,4 @@
-import type { EventBadge } from "@/db/schema";
+import type { EventBadge } from "@/lib/types";
 
 export const BADGE_LABEL: Record<EventBadge, string> = {
   limited_seats: "LIMITED SEATS",
@@ -7,6 +7,10 @@ export const BADGE_LABEL: Record<EventBadge, string> = {
 };
 
 const TZ = "America/Los_Angeles";
+
+/** null = not stated, 0 = free. */
+export const formatPrice = (cents: number | null) =>
+  cents === null ? null : cents === 0 ? "Free" : `$${(cents / 100).toFixed(cents % 100 ? 2 : 0)}`;
 
 /** YYYY-MM-DD in Seattle time. */
 export const seattleToday = () => new Date().toLocaleDateString("en-CA", { timeZone: TZ });

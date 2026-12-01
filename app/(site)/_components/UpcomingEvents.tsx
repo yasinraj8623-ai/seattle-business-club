@@ -1,19 +1,23 @@
 import Image from "next/image";
-import { and, asc, eq, gte } from "drizzle-orm";
-import { db } from "@/db";
-import { events } from "@/db/schema";
+import Link from "next/link";
+import { publicDb } from "@/lib/supabase/public";
+import { EVENT_COLUMNS, type EventRow } from "@/lib/types";
 import { BADGE_LABEL, formatEventDate, formatTime, seattleToday } from "@/lib/events";
 import { Reveal, StaggerGroup, StaggerItem } from "@/components/motion/reveal";
 import UnderlineLinkButton from "@/components/ui/UnderlineLinkButton";
 import MagneticLinkButton from "@/components/ui/MagneticLinkButton";
 
 export default async function UpcomingEvents() {
-  const upcoming = await db
-    .select()
-    .from(events)
-    .where(and(eq(events.published, true), gte(events.date, seattleToday())))
-    .orderBy(asc(events.date), asc(events.startTime))
-    .limit(6);
+  const { data } = await publicDb()
+    .from("events")
+    .select(EVENT_COLUMNS)
+    .eq("published", true)
+    .gte("date", seattleToday())
+    .order("date")
+    .order("start_time")
+    .limit(6)
+    .throwOnError();
+  const upcoming = (data ?? []) as unknown as EventRow[];
 
   return (
     <section id="network-events">
@@ -29,7 +33,7 @@ export default async function UpcomingEvents() {
                 </span>
               </h3>
               <div>
-                <MagneticLinkButton className="text-nowrap" href="#" variant="secondary">
+                <MagneticLinkButton className="text-nowrap" href="/events" variant="secondary">
                   Explore Events
                 </MagneticLinkButton>
               </div>
@@ -69,7 +73,7 @@ export default async function UpcomingEvents() {
                     <div className="flex flex-col gap-4 sm:gap-6 md:col-start-2 md:row-start-2 md:justify-between lg:contents">
                       <div className="flex-1 space-y-2 sm:space-y-3 lg:self-end">
                         <h3 className="text-[#1E1E1E] font-outfit text-xl sm:text-2xl md:text-3xl leading-[120%] tracking-[-0.6px]">
-                          {event.title}
+                          <Link href={`/events/${event.slug}`}>{event.title}</Link>
                         </h3>
                         <p className="text-[#1E1E1E]/60 leading-[120%]">
                           {formatTime(event.startTime)} – {formatTime(event.endTime)} · {event.location}
@@ -77,7 +81,7 @@ export default async function UpcomingEvents() {
                       </div>
 
                       <div className="lg:self-start">
-                        <UnderlineLinkButton href={event.href || "https://www.eventbrite.com"}>
+                        <UnderlineLinkButton href={`/events/${event.slug}`}>
                           {BADGE_LABEL[event.badge]}
                         </UnderlineLinkButton>
                       </div>

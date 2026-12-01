@@ -1,7 +1,6 @@
 import Link from "next/link";
-import { and, count, desc, eq, gte } from "drizzle-orm";
-import { db } from "@/db";
-import { applications, blogs, events, type ApplicationStatus } from "@/db/schema";
+import { serverDb } from "@/lib/supabase/server";
+import { APPLICATION_COLUMNS, APPLICATION_STATUSES, type ApplicationRow, type ApplicationStatus } from "@/lib/types";
 import { requireAdmin } from "@/lib/admin-auth";
 import { seattleToday } from "@/lib/events";
 import { Badge } from "@/components/ui/shadcn/badge";
@@ -13,28 +12,32 @@ const BADGE: Record<ApplicationStatus, string> = {
   rejected: "border-red-200 bg-red-50 text-red-800",
 };
 
-const formatDate = (d: Date) =>
-  d.toLocaleString("en-US", { timeZone: "America/Los_Angeles", dateStyle: "medium", timeStyle: "short" });
+const formatDate = (d: string) =>
+  new Date(d).toLocaleString("en-US", { timeZone: "America/Los_Angeles", dateStyle: "medium", timeStyle: "short" });
 
 export default async function DashboardPage() {
   await requireAdmin();
 
-  const [appRows, [{ upcoming }], blogRows, recent] = await Promise.all([
-    db.select({ status: applications.status, n: count() }).from(applications).groupBy(applications.status),
-    db
-      .select({ upcoming: count() })
-      .from(events)
-      .where(and(eq(events.published, true), gte(events.date, seattleToday()))),
-    db.select({ published: blogs.published, n: count() }).from(blogs).groupBy(blogs.published),
-    db.select().from(applications).orderBy(desc(applications.createdAt)).limit(6),
+  const db = await serverDb();
+  const head = { count: "exact", head: true } as const;
+  const total = async (q: PromiseLike<{ count: number | null; error: unknown }>) => {
+    const { count, error } = await q;
+    if (error) throw error;
+    return count ?? 0;
+  };
+
+  const [appCounts, upcoming, publishedPosts, draftPosts, recentResult] = await Promise.all([
+    Promise.all(APPLICATION_STATUSES.map((s) => total(db.from("applications").select("id", head).eq("status", s)))),
+    total(db.from("events").select("id", head).eq("published", true).gte("date", seattleToday())),
+    total(db.from("blogs").select("id", head).eq("published", true)),
+    total(db.from("blogs").select("id", head).eq("published", false)),
+    db.from("applications").select(APPLICATION_COLUMNS).order("created_at", { ascending: false }).limit(6).throwOnError(),
   ]);
 
-  const apps = { pending: 0, approved: 0, rejected: 0 };
-  for (const r of appRows) apps[r.status] = r.n;
-  const totalApps = apps.pending + apps.approved + apps.rejected;
-
-  const publishedPosts = blogRows.find((r) => r.published)?.n ?? 0;
-  const draftPosts = blogRows.find((r) => !r.published)?.n ?? 0;
+  const [pending, approved, rejected] = appCounts; // same order as APPLICATION_STATUSES
+  const apps = { pending, approved, rejected };
+  const totalApps = pending + approved + rejected;
+  const recent = (recentResult.data ?? []) as unknown as ApplicationRow[];
 
   const stats = [
     {

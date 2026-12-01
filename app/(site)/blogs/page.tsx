@@ -1,9 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
-import { count, desc, eq } from "drizzle-orm";
-import { db } from "@/db";
-import { blogs } from "@/db/schema";
+import { publicDb } from "@/lib/supabase/public";
+import { BLOG_CARD_COLUMNS, type BlogRow } from "@/lib/types";
 import { FadeIn, StaggerGroup } from "@/components/motion/reveal";
 import BlogCard, { PostMeta } from "./_components/BlogCard";
 
@@ -28,25 +27,25 @@ export default async function BlogsPage({ searchParams }: { searchParams: Promis
   const { page: rawPage } = await searchParams;
   const requested = Math.max(1, Number.parseInt(rawPage ?? "1", 10) || 1);
 
-  const [{ total }] = await db.select({ total: count() }).from(blogs).where(eq(blogs.published, true));
+  const db = publicDb();
+  const { count } = await db
+    .from("blogs")
+    .select("id", { count: "exact", head: true })
+    .eq("published", true)
+    .throwOnError();
+  const total = count ?? 0;
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const page = Math.min(requested, totalPages);
 
-  const posts = await db
-    .select({
-      slug: blogs.slug,
-      title: blogs.title,
-      excerpt: blogs.excerpt,
-      coverImage: blogs.coverImage,
-      authorName: blogs.authorName,
-      publishedAt: blogs.publishedAt,
-      readTime: blogs.readTime,
-    })
-    .from(blogs)
-    .where(eq(blogs.published, true))
-    .orderBy(desc(blogs.publishedAt), desc(blogs.createdAt))
-    .limit(PAGE_SIZE)
-    .offset((page - 1) * PAGE_SIZE);
+  const { data } = await db
+    .from("blogs")
+    .select(BLOG_CARD_COLUMNS)
+    .eq("published", true)
+    .order("published_at", { ascending: false })
+    .order("created_at", { ascending: false })
+    .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1)
+    .throwOnError();
+  const posts = (data ?? []) as unknown as BlogRow[];
 
   const featured = page === 1 ? posts[0] : undefined;
   const rest = featured ? posts.slice(1) : posts;

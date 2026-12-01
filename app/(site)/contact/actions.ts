@@ -7,8 +7,12 @@ import { contactSchema } from "@/lib/contact-validation";
 export type ContactState = { ok: boolean; errors?: string[] };
 
 export async function sendContactMessage(_prev: ContactState, formData: FormData): Promise<ContactState> {
-  // Honeypot: bots fill this hidden field, humans don't. Pretend success.
-  if (formData.get("company")) return { ok: true };
+  // Honeypot: bots fill this hidden field, people don't.
+  // The field name must not look like anything browser autofill would fill in.
+  if (formData.get("hp_extra")) {
+    console.warn("form ignored: hidden anti-bot field was filled");
+    return { ok: false, errors: ["Not sent: a hidden field was filled automatically. Turn off form-filling extensions and try again."] };
+  }
 
   const parsed = contactSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) {

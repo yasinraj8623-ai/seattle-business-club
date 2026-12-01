@@ -1,15 +1,17 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import Link from "next/link";
+import ConfirmDelete from "@/components/admin/ConfirmDelete";
 import { Loader2 } from "lucide-react";
-import type { ApplicationStatus } from "@/db/schema";
+import type { ApplicationStatus } from "@/lib/types";
 import { Badge } from "@/components/ui/shadcn/badge";
 import { Button } from "@/components/ui/shadcn/button";
 import { Textarea } from "@/components/ui/shadcn/textarea";
 import { TableCell, TableRow } from "@/components/ui/shadcn/table";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/shadcn/sheet";
 import { AdminApplication } from "./types";
-import { saveNotes, setStatus } from "@/app/admin/actions";
+import { deleteApplication, saveNotes, setStatus } from "@/app/admin/actions";
 
 const BADGE: Record<ApplicationStatus, string> = {
   pending: "border-amber-200 bg-amber-50 text-amber-800",
@@ -38,24 +40,23 @@ const ACTIONS: Record<
 
 const toHref = (v: string) => (/^https?:\/\//i.test(v) ? v : `https://${v}`);
 
-function StatusActions({ app }: { app: AdminApplication }) {
+function StatusActions({ app, onError }: { app: AdminApplication; onError: (message: string | null) => void }) {
   const [pending, start] = useTransition();
   const [target, setTarget] = useState<ApplicationStatus | null>(null);
-  const [error, setError] = useState<string | null>(null);
 
   function change(next: ApplicationStatus) {
-    setError(null);
+    onError(null);
     setTarget(next);
     start(async () => {
       const res = await setStatus(app.id, next);
-      if (!res.ok) setError(res.error);
+      if (!res.ok) onError(res.error);
     });
   }
 
   const next = (Object.keys(ACTIONS) as ApplicationStatus[]).filter((s) => s !== app.status);
 
   return (
-    <div className="flex flex-col items-end gap-1">
+    <div className="flex flex-wrap items-center justify-end gap-2">
       <div className="flex flex-wrap items-center justify-end gap-2">
         {next.map((s) => (
           <Button
@@ -78,12 +79,17 @@ function StatusActions({ app }: { app: AdminApplication }) {
           </Button>
         ))}
       </div>
-      {error && (
-        <p role="alert" className="text-xs text-red-600">
-          {error}
-        </p>
-      )}
     </div>
+  );
+}
+
+function DeleteButton({ app, className }: { app: AdminApplication; className?: string }) {
+  return (
+    <ConfirmDelete
+      title={`Delete the application from ${app.firstName} ${app.lastName}?`}
+      action={() => deleteApplication(app.id)}
+      className={className}
+    />
   );
 }
 
@@ -158,6 +164,7 @@ function Notes({ app }: { app: AdminApplication }) {
 
 export default function ApplicationRow({ app }: { app: AdminApplication }) {
   const [open, setOpen] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const initials = `${app.firstName[0] ?? ""}${app.lastName[0] ?? ""}`.toUpperCase();
 
   return (
@@ -188,10 +195,16 @@ export default function ApplicationRow({ app }: { app: AdminApplication }) {
           <Badge variant="outline" className={`capitalize ${BADGE[app.status]}`}>
             {app.status}
           </Badge>
+          {error && (
+            <p role="alert" className="mt-1 max-w-56 whitespace-normal text-xs text-red-600">
+              {error}
+            </p>
+          )}
         </TableCell>
         <TableCell className="pr-4">
           <div className="flex items-center justify-end gap-2">
-            {app.status === "pending" && <StatusActions app={app} />}
+            {app.status === "pending" && <StatusActions app={app} onError={setError} />}
+            {app.status !== "approved" && <DeleteButton app={app} />}
             <Button type="button" variant="outline" size="sm" onClick={() => setOpen(true)}>
               Review
             </Button>
@@ -258,8 +271,24 @@ export default function ApplicationRow({ app }: { app: AdminApplication }) {
             <Notes app={app} />
           </div>
 
-          <div className="sticky bottom-0 mt-auto flex justify-end border-t bg-white p-4">
-            <StatusActions app={app} />
+          <div className="sticky bottom-0 mt-auto flex flex-wrap items-center justify-end gap-2 border-t bg-white p-4">
+            {error && (
+              <p role="alert" className="w-full text-xs text-red-600">
+                {error}
+              </p>
+            )}
+            {app.status === "approved" && (
+              <Button
+                size="sm"
+                variant="outline"
+                nativeButton={false}
+                render={<Link href={`/admin/members/new?application=${app.id}`} />}
+              >
+                Member details
+              </Button>
+            )}
+            {app.status !== "approved" && <DeleteButton app={app} className="mr-auto" />}
+            <StatusActions app={app} onError={setError} />
           </div>
         </SheetContent>
       </Sheet>

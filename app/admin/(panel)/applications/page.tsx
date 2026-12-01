@@ -1,13 +1,12 @@
 import Link from "next/link";
-import { and, count, desc, eq, ilike, or, sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
-import { db } from "@/db";
-import { applications, applicationStatus } from "@/db/schema";
+import { serverDb } from "@/lib/supabase/server";
+import { APPLICATION_COLUMNS, APPLICATION_STATUSES, type ApplicationRow as Row } from "@/lib/types";
 import { requireAdmin } from "@/lib/admin-auth";
 import { cn } from "@/lib/utils";
 import { Table, TableBody, TableHead, TableHeader, TableRow, TableCell } from "@/components/ui/shadcn/table";
 import AdminFilters from "./_components/AdminFilters";
-import ApplicationRow from "../../_components/ApplicationRow";
+import ApplicationRow from "./_components/ApplicationRow";
 import type { AdminApplication } from "./_components/types";
 
 const BASE = "/admin/applications";
@@ -15,14 +14,14 @@ const PAGE_SIZE = 20;
 const TZ = "America/Los_Angeles";
 
 const paramsSchema = z.object({
-  status: z.enum(applicationStatus.enumValues).optional().catch(undefined),
+  status: z.enum(APPLICATION_STATUSES).optional().catch(undefined),
   from: z.iso.date().optional().catch(undefined),
   to: z.iso.date().optional().catch(undefined),
   q: z.string().trim().max(100).optional().catch(undefined),
   page: z.coerce.number().int().min(1).optional().catch(undefined),
 });
 
-const formatDate = (d: Date) => d.toLocaleString("en-US", { timeZone: TZ, dateStyle: "medium", timeStyle: "short" });
+const formatDate = (d: string) => new Date(d).toLocaleString("en-US", { timeZone: TZ, dateStyle: "medium", timeStyle: "short" });
 
 export default async function ApplicationsPage({
   searchParams,
@@ -33,40 +32,40 @@ export default async function ApplicationsPage({
 
   const { status, from, to, q, page: requestedPage } = paramsSchema.parse(await searchParams);
 
-  // Filters shared by the tab counts and the list (everything except status).
-  const base: SQL[] = [];
-  if (from) base.push(sql`(${applications.createdAt} at time zone ${TZ})::date >= ${from}::date`);
-  if (to) base.push(sql`(${applications.createdAt} at time zone ${TZ})::date <= ${to}::date`);
-  if (q) {
-    const like = `%${q.replace(/[\\%_]/g, "\\$&")}%`;
-    base.push(
-      or(ilike(applications.firstName, like), ilike(applications.lastName, like), ilike(applications.email, like))!,
-    );
-  }
-  const baseWhere = base.length ? and(...base) : undefined;
-  const where = and(baseWhere, status ? eq(applications.status, status) : undefined);
+  const db = await serverDb();
+  // Quoted so commas or brackets in the search text can't change the filter.
+  const like = q ? `"%${q.replace(/[\\%_]/g, "\\$&").replace(/[\\"]/g, "\\$&")}%"` : undefined;
 
-  const countRows = await db
-    .select({ status: applications.status, n: count() })
-    .from(applications)
-    .where(baseWhere)
-    .groupBy(applications.status);
+  // Filters shared by the tab counts and the list (everything except status).
+  function query(columns: string, head = false) {
+    let query = db.from("applications").select(columns, head ? { count: "exact", head } : undefined);
+    if (from) query = query.gte("applied_on", from);
+    if (to) query = query.lte("applied_on", to);
+    if (like) query = query.or(`first_name.ilike.${like},last_name.ilike.${like},email.ilike.${like}`);
+    return query;
+  }
 
   const counts = { pending: 0, approved: 0, rejected: 0 };
-  for (const r of countRows) counts[r.status] = r.n;
+  await Promise.all(
+    APPLICATION_STATUSES.map(async (s) => {
+      const { count } = await query("id", true).eq("status", s).throwOnError();
+      counts[s] = count ?? 0;
+    }),
+  );
   const all = counts.pending + counts.approved + counts.rejected;
 
   const total = status ? counts[status] : all;
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const page = Math.min(requestedPage ?? 1, totalPages);
 
-  const rows = await db
-    .select()
-    .from(applications)
-    .where(where)
-    .orderBy(desc(applications.createdAt), desc(applications.id))
-    .limit(PAGE_SIZE)
-    .offset((page - 1) * PAGE_SIZE);
+  let list = query(APPLICATION_COLUMNS);
+  if (status) list = list.eq("status", status);
+  const { data } = await list
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
+    .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1)
+    .throwOnError();
+  const rows = (data ?? []) as unknown as Row[];
 
   const items: AdminApplication[] = rows.map((a) => ({
     ...a,

@@ -1,7 +1,7 @@
 import type { Uploader } from "prosekit/extensions/file";
 
 type Progress = { loaded: number; total: number };
-export type UploadFolder = "blog" | "events";
+export type UploadFolder = "blog" | "events" | "members" | "products";
 
 export function uploadImage(
   file: File,

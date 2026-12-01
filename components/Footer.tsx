@@ -9,6 +9,7 @@ const exploreLinks = [
   { label: "Home", href: "/" },
   { label: "Services", href: "/#services" },
   { label: "Events", href: "/#network-events" },
+  { label: "Shop", href: "/shop" },
   { label: "Blogs", href: "/blogs" },
   { label: "Contact", href: "/contact" },
 ];

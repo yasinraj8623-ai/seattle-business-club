@@ -2,13 +2,11 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { eq } from "drizzle-orm";
 import { z } from "zod";
-import { db } from "@/db";
-import { events } from "@/db/schema";
+import { serverDb } from "@/lib/supabase/server";
 import { requireAdmin } from "@/lib/admin-auth";
 import { eventSchema } from "@/lib/event-validation";
-import { deleteR2Image } from "@/lib/r2";
+import { deleteImage } from "@/lib/storage";
 
 export type EventState = { ok: boolean; errors?: Record<string, string>; message?: string };
 export type ActionResult = { ok: true } | { ok: false; error: string };
@@ -26,9 +24,34 @@ function parse(formData: FormData) {
   return { data: null, errors };
 }
 
+function toValues(d: NonNullable<ReturnType<typeof parse>["data"]>) {
+  return {
+    title: d.title,
+    date: d.date,
+    start_time: d.startTime,
+    end_time: d.endTime,
+    location: d.location,
+    image: d.image,
+    badge: d.badge,
+    published: d.published,
+    ...(d.slug && { slug: d.slug }), // empty: the database generates one, or keeps the current one
+    summary: d.summary,
+    address: d.address || null,
+    price_cents: d.price === "" ? null : Math.round(Number(d.price) * 100),
+    capacity: d.capacity === "" ? null : Number(d.capacity),
+    organizer: d.organizer || null,
+    content_json: JSON.parse(d.contentJson) as Record<string, unknown>,
+    content_html: d.contentHtml,
+  };
+}
+
+const isUniqueViolation = (err: unknown) => (err as { code?: string })?.code === "23505";
+
 function refresh() {
   revalidatePath("/admin/events");
   revalidatePath("/"); // landing page Upcoming Events
+  revalidatePath("/events");
+  revalidatePath("/events/[slug]", "page");
 }
 
 export async function createEvent(_prev: EventState, formData: FormData): Promise<EventState> {
@@ -37,8 +60,10 @@ export async function createEvent(_prev: EventState, formData: FormData): Promis
   if (!data) return { ok: false, errors };
 
   try {
-    await db.insert(events).values({ ...data, href: data.href ?? null });
+    const db = await serverDb();
+    await db.from("events").insert(toValues(data)).throwOnError();
   } catch (err) {
+    if (isUniqueViolation(err)) return { ok: false, errors: { slug: "This slug is already in use" } };
     console.error("createEvent failed", err);
     return { ok: false, message: "Could not create event. Try again." };
   }
@@ -55,16 +80,15 @@ export async function updateEvent(id: string, _prev: EventState, formData: FormD
   if (!data) return { ok: false, errors };
 
   try {
-    const [existing] = await db.select({ image: events.image }).from(events).where(eq(events.id, id)).limit(1);
+    const db = await serverDb();
+    const { data: existing } = await db.from("events").select("image").eq("id", id).maybeSingle().throwOnError();
 
-    await db
-      .update(events)
-      .set({ ...data, href: data.href ?? null, updatedAt: new Date() }) // null clears the link
-      .where(eq(events.id, id));
+    await db.from("events").update(toValues(data)).eq("id", id).throwOnError();
 
-    // Only after the DB update succeeded: drop the replaced image from R2.
-    if (existing && existing.image !== data.image) await deleteR2Image(existing.image);
+    // Only after the DB update succeeded: drop the replaced image.
+    if (existing && existing.image !== data.image) await deleteImage(existing.image);
   } catch (err) {
+    if (isUniqueViolation(err)) return { ok: false, errors: { slug: "This slug is already in use" } };
     console.error("updateEvent failed", err);
     return { ok: false, message: "Could not save changes. Try again." };
   }
@@ -78,8 +102,9 @@ export async function deleteEvent(id: string): Promise<ActionResult> {
   if (!z.uuid().safeParse(id).success) return { ok: false, error: "Invalid event." };
 
   try {
-    const [row] = await db.delete(events).where(eq(events.id, id)).returning({ image: events.image });
-    await deleteR2Image(row?.image); // delete the row first, so a failed R2 delete never leaves a broken event
+    const db = await serverDb();
+    const { data: row } = await db.from("events").delete().eq("id", id).select("image").maybeSingle().throwOnError();
+    await deleteImage(row?.image); // delete the row first, so a failed file delete never leaves a broken event
   } catch (err) {
     console.error("deleteEvent failed", err);
     return { ok: false, error: "Could not delete event." };

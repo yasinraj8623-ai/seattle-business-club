@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
-import { PutObjectCommand } from "@aws-sdk/client-s3";
 import { isAdmin } from "@/lib/admin-auth";
-import { r2 } from "@/lib/r2";
+import { serverDb } from "@/lib/supabase/server";
+import { MEDIA_BUCKET } from "@/lib/storage";
 
 const EXT: Record<string, string> = {
   "image/jpeg": "jpg",
@@ -11,7 +11,7 @@ const EXT: Record<string, string> = {
   "image/gif": "gif",
   "image/avif": "avif",
 };
-const FOLDERS: readonly string[] = ["blog", "events"];
+const FOLDERS: readonly string[] = ["blog", "events", "members", "products"];
 const MAX_BYTES = 4 * 1024 * 1024; // Vercel's request body limit is ~4.5 MB
 
 export async function POST(req: Request) {
@@ -30,19 +30,13 @@ export async function POST(req: Request) {
 
   const key = `${folder}/${new Date().getUTCFullYear()}/${randomUUID()}.${ext}`;
 
-  try {
-    await r2.send(
-      new PutObjectCommand({
-        Bucket: process.env.R2_BUCKET!,
-        Key: key,
-        Body: new Uint8Array(await file.arrayBuffer()),
-        ContentType: file.type,
-      }),
-    );
-  } catch (err) {
-    console.error("upload failed", err);
+  const db = await serverDb();
+  const bucket = db.storage.from(MEDIA_BUCKET);
+  const { error } = await bucket.upload(key, file, { contentType: file.type });
+  if (error) {
+    console.error("upload failed", error);
     return NextResponse.json({ error: "Upload failed." }, { status: 500 });
   }
 
-  return NextResponse.json({ url: `${process.env.R2_PUBLIC_URL!.replace(/\/$/, "")}/${key}` });
+  return NextResponse.json({ url: bucket.getPublicUrl(key).data.publicUrl });
 }

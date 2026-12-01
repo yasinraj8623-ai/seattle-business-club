@@ -1,6 +1,6 @@
-import type { applications } from "@/db/schema";
+import type { ApplicationRow } from "@/lib/types";
 
-export type AdminApplication = Omit<typeof applications.$inferSelect, "createdAt" | "reviewedAt"> & {
+export type AdminApplication = Omit<ApplicationRow, "createdAt" | "reviewedAt"> & {
   createdAt: string; // formatted on the server
   reviewedAt: string | null;
 };

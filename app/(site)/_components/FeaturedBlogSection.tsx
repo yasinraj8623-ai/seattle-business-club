@@ -1,19 +1,21 @@
 import Image from "next/image";
 import Link from "next/link";
-import { desc, eq } from "drizzle-orm";
-import { db } from "@/db";
-import { blogs } from "@/db/schema";
+import { publicDb } from "@/lib/supabase/public";
+import { BLOG_CARD_COLUMNS, type BlogRow } from "@/lib/types";
 import { formatEventDate } from "@/lib/events";
 import { Reveal, StaggerGroup, StaggerItem } from "@/components/motion/reveal";
 import SolidLinkButton from "@/components/ui/SolidLinkButton";
 
 export default async function FeaturedBlogSection() {
-  const posts = await db
-    .select({ slug: blogs.slug, title: blogs.title, coverImage: blogs.coverImage, publishedAt: blogs.publishedAt })
-    .from(blogs)
-    .where(eq(blogs.published, true))
-    .orderBy(desc(blogs.publishedAt), desc(blogs.createdAt))
-    .limit(4);
+  const { data } = await publicDb()
+    .from("blogs")
+    .select(BLOG_CARD_COLUMNS)
+    .eq("published", true)
+    .order("published_at", { ascending: false })
+    .order("created_at", { ascending: false })
+    .limit(4)
+    .throwOnError();
+  const posts = (data ?? []) as unknown as BlogRow[];
 
   if (posts.length === 0) return null;
 

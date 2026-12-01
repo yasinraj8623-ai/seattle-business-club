@@ -6,7 +6,7 @@ import type { NodeJSON } from "prosekit/core";
 import { Button } from "@/components/ui/shadcn/button";
 import { Input } from "@/components/ui/shadcn/input";
 import { Textarea } from "@/components/ui/shadcn/textarea";
-import type { BlogRow } from "@/db/schema";
+import type { BlogRow } from "@/lib/types";
 import { seattleToday } from "@/lib/events";
 import type { BlogState } from "../actions";
 import BlogEditor, { type BlogEditorInstance } from "./BlogEditor";

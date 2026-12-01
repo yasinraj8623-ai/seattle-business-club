@@ -53,11 +53,13 @@ const Form = () => {
       {/* Honeypot: hidden from humans, bots tend to fill it */}
       <input
         type="text"
-        name="company"
+        name="hp_extra"
+        data-lpignore="true"
+        data-1p-ignore
         tabIndex={-1}
         autoComplete="off"
         aria-hidden="true"
-        className="absolute left-[-9999px] h-0 w-0 opacity-0"
+        className="hidden"
       />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-6">

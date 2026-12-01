@@ -1,7 +1,6 @@
 import Link from "next/link";
-import { desc } from "drizzle-orm";
-import { db } from "@/db";
-import { blogs } from "@/db/schema";
+import { serverDb } from "@/lib/supabase/server";
+import { BLOG_COLUMNS, type BlogRow } from "@/lib/types";
 import { requireAdmin } from "@/lib/admin-auth";
 import { formatEventDate } from "@/lib/events";
 import { Button } from "@/components/ui/shadcn/button";
@@ -11,19 +10,14 @@ import DeleteBlogButton from "./_components/DeleteBlogButton";
 export default async function AdminBlogsPage() {
   await requireAdmin();
 
-  const rows = await db
-    .select({
-      id: blogs.id,
-      slug: blogs.slug,
-      title: blogs.title,
-      coverImage: blogs.coverImage,
-      authorName: blogs.authorName,
-      publishedAt: blogs.publishedAt,
-      readTime: blogs.readTime,
-      published: blogs.published,
-    })
-    .from(blogs)
-    .orderBy(desc(blogs.publishedAt), desc(blogs.createdAt));
+  const db = await serverDb();
+  const { data } = await db
+    .from("blogs")
+    .select(BLOG_COLUMNS)
+    .order("published_at", { ascending: false })
+    .order("created_at", { ascending: false })
+    .throwOnError();
+  const rows = (data ?? []) as unknown as BlogRow[];
 
   return (
     <div className="space-y-6">
