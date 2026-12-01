@@ -16,7 +16,7 @@ const SelectInput = forwardRef<HTMLSelectElement, SelectInputProps>(
         <select ref={ref} {...props} className={`${inputClass} appearance-none pr-10 ${className ?? ""}`}>
           {children}
         </select>
-        <ChevronDownIcon className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-white/40" />
+        <ChevronDownIcon className="pointer-events-none absolute right-3 top-1/2 z-10 -translate-y-1/2 text-[#8C8C8C]" />
       </div>
     );
   },

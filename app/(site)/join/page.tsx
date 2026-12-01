@@ -54,6 +54,11 @@ export default function JoinPage() {
           src="/images/join-form-background.png"
           alt="Background Image"
         />
+        {/* soft blue glow from the top-right corner */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(75%_70%_at_100%_0%,rgba(74,93,249,0.55)_0%,rgba(74,93,249,0.18)_45%,transparent_78%)]"
+        />
 
         <div className="relative z-10 max-w-[1600px] mx-auto px-5 sm:px-8 md:px-16 lg:px-20 pt-32 sm:pt-40 md:pt-48 lg:pt-60 pb-16 md:pb-25">
           <div className="flex flex-col lg:flex-row justify-between gap-10 lg:gap-16">

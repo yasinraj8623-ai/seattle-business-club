@@ -185,7 +185,9 @@ const Form = () => {
 
       <div className="pt-2 border-t border-[#242424] space-y-3">
         <label className="flex items-center gap-2 text-[#F5F4F0] text-sm leading-normal">
-          <TicketIcon />
+          <span className="text-[#8C8C8C]">
+            <TicketIcon />
+          </span>
           Referral Code <span className="font-normal text-xs text-[#8C8C8C]">(optional)</span>
         </label>
         <input
