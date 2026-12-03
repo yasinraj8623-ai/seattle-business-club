@@ -45,7 +45,7 @@ export default async function CollectionPage({ params, searchParams }: Props) {
           .filter((c) => c.parentId === category.id)
           .map((c) => ({ label: c.name, href: categoryHref(categories, c.id) }))}
       />
-      <ProductListing products={products} params={await searchParams} />
+      <ProductListing products={products} params={await searchParams} path={categoryHref(categories, category.id)} />
     </main>
   );
 }

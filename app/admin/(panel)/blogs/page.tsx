@@ -6,16 +6,24 @@ import { formatEventDate } from "@/lib/events";
 import { Button } from "@/components/ui/shadcn/button";
 import { Badge } from "@/components/ui/shadcn/badge";
 import DeleteBlogButton from "./_components/DeleteBlogButton";
+import ListPagination from "@/components/ListPagination";
+import { pageHref, pageParam, paging } from "@/lib/paging";
 
-export default async function AdminBlogsPage() {
+const PAGE_SIZE = 20;
+
+export default async function AdminBlogsPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
   await requireAdmin();
+  const params = await searchParams;
 
   const db = await serverDb();
+  const { count } = await db.from("blogs").select("id", { count: "exact", head: true }).throwOnError();
+  const { page, totalPages, from, to } = paging(pageParam(params.page), count ?? 0, PAGE_SIZE);
   const { data } = await db
     .from("blogs")
     .select(BLOG_COLUMNS)
     .order("published_at", { ascending: false })
     .order("created_at", { ascending: false })
+    .range(from, to)
     .throwOnError();
   const rows = (data ?? []) as unknown as BlogRow[];
 
@@ -80,6 +88,7 @@ export default async function AdminBlogsPage() {
           </tbody>
         </table>
       </div>
+      <ListPagination page={page} totalPages={totalPages} hrefFor={(p) => pageHref("/admin/blogs", params, p)} />
     </div>
   );
 }

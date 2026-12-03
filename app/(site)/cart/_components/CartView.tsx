@@ -158,7 +158,16 @@ export default function CartView() {
           <Lock className="size-4" />
           {pending ? "Please wait…" : "Checkout"}
         </button>
-        <p className="text-center text-xs text-[#1E1E1E]/60">Payment is handled securely by Stripe.</p>
+        <p className="text-center text-xs text-[#1E1E1E]/60">
+          No account needed. Payment is handled securely by Stripe.
+        </p>
+        <p className="text-center text-xs text-[#1E1E1E]/60">
+          Club member?{" "}
+          <Link href="/account/login?redirect=/cart" className="text-[#4A5DF9] underline">
+            Sign in
+          </Link>{" "}
+          to see the order in My orders.
+        </p>
         <Link href="/shop" className="block text-center text-sm text-[#4A5DF9] underline">
           Continue shopping
         </Link>

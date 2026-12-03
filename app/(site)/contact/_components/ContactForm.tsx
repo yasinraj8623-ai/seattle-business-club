@@ -19,7 +19,7 @@ function Field({ label, htmlFor, children }: { label: string; htmlFor: string; c
   );
 }
 
-export default function ContactForm() {
+export default function ContactForm({ subject = "" }: { subject?: string }) {
   const [state, formAction, pending] = useActionState<ContactState, FormData>(sendContactMessage, { ok: false });
   const formRef = useRef<HTMLFormElement>(null);
   const hasErrors = (state.errors?.length ?? 0) > 0;
@@ -63,7 +63,7 @@ export default function ContactForm() {
       </div>
 
       <Field label="Subject" htmlFor="subject">
-        <input id="subject" name="subject" type="text" placeholder="What's up here?" required className={inputClass} />
+        <input id="subject" name="subject" type="text" defaultValue={subject} placeholder="What's up here?" required className={inputClass} />
       </Field>
 
       <div className="border-t border-[#242424] pt-6">

@@ -8,14 +8,14 @@ import { Metadata } from "next";
 import Form from "./_components/Form";
 
 const included = [
-  { icon: BriefcaseIcon, title: "Business Spotlight" },
+  { icon: BriefcaseIcon, title: "Collaboration Post" },
   { icon: ClubIcon, title: "Club Merchandise & Perks" },
   { icon: TieIcon, title: "Business & Founder Networking" },
 ];
 
 export const metadata: Metadata = {
   title: "Apply for Membership",
-  description: "Apply for Seattle Business Club membership: business spotlight, founder networking, and club perks.",
+  description: "Apply for Seattle Business Club membership: collaboration posts, founder networking, and club perks.",
   alternates: { canonical: "/join" },
 
   openGraph: {
@@ -24,7 +24,7 @@ export const metadata: Metadata = {
     siteName: "Seattle Business Club",
     locale: "en_US",
     title: "Join Seattle Business Club",
-    description: "Apply for membership: business spotlight, founder networking, and club perks.",
+    description: "Apply for membership: collaboration posts, founder networking, and club perks.",
     images: [
       {
         url: "/images/og-image.png",
@@ -38,7 +38,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "Join Seattle Business Club",
-    description: "Apply for membership: business spotlight, founder networking, and club perks.",
+    description: "Apply for membership: collaboration posts, founder networking, and club perks.",
     images: ["/images/og-image.png"],
   },
 };

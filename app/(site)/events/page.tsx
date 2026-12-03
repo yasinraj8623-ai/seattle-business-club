@@ -3,6 +3,10 @@ import { publicDb } from "@/lib/supabase/public";
 import { seattleToday } from "@/lib/events";
 import { EVENT_COLUMNS, type EventRow } from "@/lib/types";
 import EventCard from "./_components/EventCard";
+import ListPagination from "@/components/ListPagination";
+import { pageParam, paging } from "@/lib/paging";
+
+const PAGE_SIZE = 12;
 
 export const revalidate = 3600;
 
@@ -12,13 +16,21 @@ export const metadata: Metadata = {
   alternates: { canonical: "/events" },
 };
 
-export default async function EventsPage() {
+export default async function EventsPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
   const db = publicDb();
   const today = seattleToday();
   const published = () => db.from("events").select(EVENT_COLUMNS).eq("published", true);
 
+  const { count } = await db
+    .from("events")
+    .select("id", { count: "exact", head: true })
+    .eq("published", true)
+    .gte("date", today)
+    .throwOnError();
+  const { page, totalPages, from, to } = paging(pageParam((await searchParams).page), count ?? 0, PAGE_SIZE);
+
   const [upcomingResult, pastResult] = await Promise.all([
-    published().gte("date", today).order("date").order("start_time").limit(60).throwOnError(),
+    published().gte("date", today).order("date").order("start_time").range(from, to).throwOnError(),
     published().lt("date", today).order("date", { ascending: false }).limit(12).throwOnError(),
   ]);
   const upcoming = (upcomingResult.data ?? []) as unknown as EventRow[];
@@ -48,8 +60,13 @@ export default async function EventsPage() {
               ))}
             </div>
           )}
+          <ListPagination
+            page={page}
+            totalPages={totalPages}
+            hrefFor={(p) => (p === 1 ? "/events" : `/events?page=${p}`)}
+          />
 
-          {past.length > 0 && (
+          {page === 1 && past.length > 0 && (
             <div className="space-y-8 border-t border-gray-200 pt-10">
               <h2 className="text-2xl font-medium text-[#1E1E1E] md:text-3xl">Past events</h2>
               <div className={grid}>

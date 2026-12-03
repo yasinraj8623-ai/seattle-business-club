@@ -17,31 +17,58 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Bad signature" }, { status: 400 });
   }
 
-  if (!event.type.startsWith("checkout.session.")) return NextResponse.json({ received: true });
-
-  const session = event.data.object as Stripe.Checkout.Session;
-  const orderId = session.metadata?.orderId;
-  if (!orderId) return NextResponse.json({ received: true });
-
+  let error: unknown = null;
+  let orderId: string | null = null;
   const db = secretDb();
-  let error = null;
 
-  if (
-    (event.type === "checkout.session.completed" || event.type === "checkout.session.async_payment_succeeded") &&
-    session.payment_status === "paid"
-  ) {
-    const shipping = session.collected_information?.shipping_details;
-    ({ error } = await db.rpc("mark_order_paid", {
-      p_order: orderId,
-      p_payment_intent: String(session.payment_intent),
-      p_amount: session.amount_total,
-      p_tax: session.total_details?.amount_tax ?? 0,
-      p_name: shipping?.name ?? session.customer_details?.name ?? null,
-      p_address: shipping?.address ?? null,
-    }));
-    if (!error) await sendOrderEmails(orderId);
-  } else if (event.type === "checkout.session.expired" || event.type === "checkout.session.async_payment_failed") {
-    ({ error } = await db.rpc("cancel_order", { p_order: orderId }));
+  if (event.type.startsWith("checkout.session.")) {
+    const session = event.data.object as Stripe.Checkout.Session;
+    orderId = session.metadata?.orderId ?? null;
+    if (!orderId) return NextResponse.json({ received: true });
+
+    if (
+      (event.type === "checkout.session.completed" || event.type === "checkout.session.async_payment_succeeded") &&
+      session.payment_status === "paid"
+    ) {
+      const shipping = session.collected_information?.shipping_details;
+      // Guests type their email on Stripe's page; members' orders already have one.
+      const email = session.customer_details?.email;
+      if (email) await db.from("orders").update({ email }).eq("id", orderId).is("email", null);
+      ({ error } = await db.rpc("mark_order_paid", {
+        p_order: orderId,
+        p_payment_intent: String(session.payment_intent),
+        p_amount: session.amount_total,
+        p_tax: session.total_details?.amount_tax ?? 0,
+        p_name: shipping?.name ?? session.customer_details?.name ?? null,
+        p_address: shipping?.address ?? null,
+      }));
+      if (!error) await sendOrderEmails(orderId);
+    } else if (event.type === "checkout.session.expired" || event.type === "checkout.session.async_payment_failed") {
+      ({ error } = await db.rpc("cancel_order", { p_order: orderId }));
+    }
+  } else if (event.type === "charge.refunded" || event.type === "refund.failed") {
+    // Covers refunds made here and in the Stripe Dashboard. Stripe's running total is the truth.
+    try {
+      const object = event.data.object as Stripe.Charge | Stripe.Refund;
+      const charge =
+        event.type === "charge.refunded"
+          ? (object as Stripe.Charge)
+          : await stripe().charges.retrieve(String((object as Stripe.Refund).charge));
+      const paymentIntent = typeof charge.payment_intent === "string" ? charge.payment_intent : charge.payment_intent?.id;
+
+      const { data: payment } = await db
+        .from("payments")
+        .select("order_id")
+        .eq("stripe_payment_intent", paymentIntent ?? "")
+        .maybeSingle();
+      if (!payment) return NextResponse.json({ received: true }); // not a website order
+      orderId = payment.order_id;
+
+      if (event.type === "refund.failed") console.error("stripe refund failed", orderId, event.data.object.id);
+      ({ error } = await db.rpc("record_refund", { p_order: orderId, p_refunded: charge.amount_refunded }));
+    } catch (err) {
+      error = err;
+    }
   }
 
   if (error) {

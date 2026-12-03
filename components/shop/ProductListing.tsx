@@ -4,6 +4,10 @@ import { applyFilters, filterOptions, lowestPrice, parseFilters, type SearchPara
 import { formatMoney, type ProductRow } from "@/lib/shop";
 import CartLink from "@/app/(site)/shop/_components/CartLink";
 import FilterBar from "./FilterBar";
+import ListPagination from "@/components/ListPagination";
+import { pageHref, pageParam, paging } from "@/lib/paging";
+
+const PAGE_SIZE = 24;
 
 function ProductCard({ product }: { product: ProductRow }) {
   const swatches = filterOptions([product]).colors.filter((c) => c.code);
@@ -47,9 +51,19 @@ function ProductCard({ product }: { product: ProductRow }) {
 }
 
 /** Filters, sorting and the grid, shared by /shop and /collections/…. */
-export default function ProductListing({ products, params }: { products: ProductRow[]; params: SearchParams }) {
+export default function ProductListing({
+  products,
+  params,
+  path,
+}: {
+  products: ProductRow[];
+  params: SearchParams;
+  path: string; // this page's address, for the page links
+}) {
   const filters = parseFilters(params);
-  const shown = applyFilters(products, filters);
+  const matching = applyFilters(products, filters);
+  const { page, totalPages, from, to } = paging(pageParam(params.page), matching.length, PAGE_SIZE);
+  const shown = matching.slice(from, to + 1);
 
   return (
     <section className="mx-auto max-w-[1600px] px-5 py-8 sm:px-6 md:px-10 md:pb-24">
@@ -61,7 +75,7 @@ export default function ProductListing({ products, params }: { products: Product
 
         <div className="space-y-5">
           <p className="text-sm text-[#1E1E1E]/60" role="status">
-            {shown.length} product{shown.length === 1 ? "" : "s"}
+            {matching.length} product{matching.length === 1 ? "" : "s"}
           </p>
           {shown.length === 0 ? (
             <p className="border-y border-gray-200 py-10 text-[#1E1E1E]/60">
@@ -74,6 +88,7 @@ export default function ProductListing({ products, params }: { products: Product
               ))}
             </div>
           )}
+          <ListPagination page={page} totalPages={totalPages} hrefFor={(p) => pageHref(path, params, p)} className="pt-6" />
         </div>
       </div>
     </section>

@@ -7,8 +7,8 @@ import { Reveal, slideInLeft, slideInRight } from "@/components/motion/reveal";
 
 const exploreLinks = [
   { label: "Home", href: "/" },
-  { label: "Services", href: "/#services" },
-  { label: "Events", href: "/#network-events" },
+  { label: "Services", href: "/services" },
+  { label: "Events", href: "/events" },
   { label: "Shop", href: "/shop" },
   { label: "Blogs", href: "/blogs" },
   { label: "Contact", href: "/contact" },
@@ -56,8 +56,10 @@ export default function Footer() {
                   SAY HELLO
                 </p>
                 <div className="text-white/60 text-sm leading-[140%] space-y-2.5">
-                  <p>hello@seattlebusiness.co</p>
-                  <p>Capitol Hill, Seattle WA</p>
+                  <a href="mailto:hello@seattlebusinessclub.com" className="block hover:text-white">
+                    hello@seattlebusinessclub.com
+                  </a>
+                  <p>Seattle, WA</p>
                   <p>(206) 555-0147</p>
                 </div>
               </div>

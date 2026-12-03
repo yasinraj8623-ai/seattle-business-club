@@ -1,4 +1,5 @@
 import Link from "next/link";
+import ListPagination from "@/components/ListPagination";
 import { z } from "zod";
 import { serverDb } from "@/lib/supabase/server";
 import { APPLICATION_COLUMNS, APPLICATION_STATUSES, type ApplicationRow as Row } from "@/lib/types";
@@ -93,7 +94,6 @@ export default async function ApplicationsPage({
 
   const start = total === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
   const end = Math.min(page * PAGE_SIZE, total);
-  const pagerClass = "rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm";
 
   return (
     <div className="space-y-6">
@@ -161,25 +161,7 @@ export default async function ApplicationsPage({
         <p className="text-gray-500">
           Showing {start}–{end} of {total}
         </p>
-        <div className="flex items-center gap-2">
-          {page > 1 ? (
-            <Link href={href({ status, page: page - 1 })} className={`${pagerClass} hover:bg-gray-100`}>
-              Previous
-            </Link>
-          ) : (
-            <span className={`${pagerClass} opacity-40`}>Previous</span>
-          )}
-          <span className="px-2 text-gray-600">
-            Page {page} of {totalPages}
-          </span>
-          {page < totalPages ? (
-            <Link href={href({ status, page: page + 1 })} className={`${pagerClass} hover:bg-gray-100`}>
-              Next
-            </Link>
-          ) : (
-            <span className={`${pagerClass} opacity-40`}>Next</span>
-          )}
-        </div>
+        <ListPagination page={page} totalPages={totalPages} hrefFor={(p) => href({ status, page: p })} className="mx-0 w-auto" />
       </div>
     </div>
   );

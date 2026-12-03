@@ -1,4 +1,4 @@
-import { formatMoney, itemLabel, orderCode, type OrderRow } from "@/lib/shop";
+import { formatMoney, itemLabel, ORDER_STATUS_LABEL, orderCode, type OrderRow } from "@/lib/shop";
 
 export default function OrderSummary({ order, children }: { order: OrderRow; children?: React.ReactNode }) {
   const date = new Date(order.createdAt).toLocaleDateString("en-US", {
@@ -13,7 +13,7 @@ export default function OrderSummary({ order, children }: { order: OrderRow; chi
         <p className="font-semibold">
           Order {orderCode(order.orderNumber)} · {date}
         </p>
-        <p className="capitalize text-[#4A5DF9]">{order.status}</p>
+        <p className="text-[#4A5DF9]">{ORDER_STATUS_LABEL[order.status]}</p>
       </div>
       <ul className="space-y-1">
         {order.items.map((i) => (
@@ -30,6 +30,12 @@ export default function OrderSummary({ order, children }: { order: OrderRow; chi
         Shipping {formatMoney(order.shippingCents)} · Tax {formatMoney(order.taxCents)} ·{" "}
         <strong>Total {formatMoney(order.totalCents)}</strong>
       </p>
+      {order.refundedCents > 0 && (
+        <p className="text-right text-red-700">
+          Refunded {formatMoney(order.refundedCents)}
+          {order.refundedCents < order.totalCents && ` · Kept ${formatMoney(order.totalCents - order.refundedCents)}`}
+        </p>
+      )}
       {address && (
         <p className="text-gray-500">
           Ship to {order.shippingName}:{" "}

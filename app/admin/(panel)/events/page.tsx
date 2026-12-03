@@ -6,16 +6,24 @@ import { BADGE_LABEL, formatEventDate, formatTime, seattleToday } from "@/lib/ev
 import { Button } from "@/components/ui/shadcn/button";
 import { Badge } from "@/components/ui/shadcn/badge";
 import DeleteEventButton from "./_components/DeleteEventButton";
+import ListPagination from "@/components/ListPagination";
+import { pageHref, pageParam, paging } from "@/lib/paging";
 
-export default async function AdminEventsPage() {
+const PAGE_SIZE = 20;
+
+export default async function AdminEventsPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
   await requireAdmin();
+  const params = await searchParams;
 
   const db = await serverDb();
+  const { count } = await db.from("events").select("id", { count: "exact", head: true }).throwOnError();
+  const { page, totalPages, from, to } = paging(pageParam(params.page), count ?? 0, PAGE_SIZE);
   const { data } = await db
     .from("events")
     .select(EVENT_COLUMNS)
     .order("date", { ascending: false })
     .order("start_time")
+    .range(from, to)
     .throwOnError();
   const rows = (data ?? []) as unknown as EventRow[];
   const today = seattleToday();
@@ -77,6 +85,7 @@ export default async function AdminEventsPage() {
           </tbody>
         </table>
       </div>
+      <ListPagination page={page} totalPages={totalPages} hrefFor={(p) => pageHref("/admin/events", params, p)} />
     </div>
   );
 }

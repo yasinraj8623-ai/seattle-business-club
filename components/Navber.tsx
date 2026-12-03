@@ -8,7 +8,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { gsap } from "gsap";
 import { ScrollSmoother } from "gsap/ScrollSmoother";
 
-import AccountMenu, { type NavAccount } from "./AccountMenu";
+import AccountMenu, { MobileAccount, type NavAccount } from "./AccountMenu";
 import NavCart from "./NavCart";
 import { getNavAccount } from "@/app/(site)/account/actions";
 import { handleAnchorClick } from "@/lib/Smoothscroll";
@@ -17,8 +17,8 @@ gsap.registerPlugin(ScrollSmoother);
 
 const navLinks = [
   { label: "Home", href: "/" },
-  { label: "Services", href: "/#services" },
-  { label: "Events", href: "/#network-events" },
+  { label: "Services", href: "/services" },
+  { label: "Events", href: "/events" },
   { label: "Shop", href: "/shop" },
   { label: "Featured Business", href: "/blogs" },
   { label: "Community Requests", href: "/community-requests" },
@@ -125,7 +125,7 @@ const Navber = () => {
 
         <div className="hidden xl:flex flex-1 items-center justify-end gap-12">
           <nav>
-            <ul className="text-white/80 flex items-center gap-6 whitespace-nowrap text-sm font-manrope font-medium leading-[120%] uppercase">
+            <ul className="text-white/80 flex items-center gap-6 whitespace-nowrap text-sm font-manrope font-medium leading-[120%]">
               {navLinks.map((link) => (
                 <li key={link.label}>
                   <NavLink label={link.label} href={link.href} onClick={(e) => handleAnchorClick(e, link.href)} />
@@ -141,9 +141,11 @@ const Navber = () => {
 
         <div className="flex items-center gap-3 xl:hidden">
           <NavCart />
-          <div className="hidden sm:block">
-            <AccountMenu account={account} />
-          </div>
+          {account === null && (
+            <div className="hidden sm:block">
+              <AccountMenu account={account} />
+            </div>
+          )}
           <button
             type="button"
             aria-label="Toggle menu"
@@ -167,7 +169,7 @@ const Navber = () => {
             animate={{ height: "auto", opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.4, ease: EASE }}
-            className="max-h-[calc(100vh-4rem)] overflow-hidden border-t border-white/10 xl:hidden"
+            className="max-h-[calc(100vh-4rem)] overflow-y-auto border-t border-white/10 xl:hidden"
           >
             <motion.nav
               initial={{ y: 20, opacity: 0 }}
@@ -176,7 +178,7 @@ const Navber = () => {
               transition={{ duration: 0.35, ease: EASE, delay: 0.05 }}
               className="p-4"
             >
-              <ul className="flex flex-col gap-1 text-white/80 text-sm font-manrope font-medium uppercase">
+              <ul className="flex flex-col gap-1 text-white/80 text-sm font-manrope font-medium">
                 {navLinks.map((link) => (
                   <li key={link.label}>
                     <Link
@@ -188,8 +190,8 @@ const Navber = () => {
                     </Link>
                   </li>
                 ))}
-                <li className="pt-3 sm:hidden">
-                  <AccountMenu account={account} />
+                <li className="pt-2">
+                  <MobileAccount account={account} />
                 </li>
               </ul>
             </motion.nav>

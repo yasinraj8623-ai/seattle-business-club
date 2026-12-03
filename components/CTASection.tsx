@@ -49,7 +49,9 @@ export default function CTASection() {
                 </p>
               </div>
 
-              <SolidLinkButton href="https://remusa.agency">Explore Services</SolidLinkButton>
+              <SolidLinkButton href="https://remusa.agency" newTab>
+                Explore Services
+              </SolidLinkButton>
             </Reveal>
 
             <StaggerGroup className="grid grid-cols-1 sm:grid-cols-3 lg:flex lg:gap-3 gap-3 w-full lg:w-auto shrink-0">

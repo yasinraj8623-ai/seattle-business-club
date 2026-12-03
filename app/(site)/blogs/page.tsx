@@ -5,6 +5,7 @@ import { publicDb } from "@/lib/supabase/public";
 import { BLOG_CARD_COLUMNS, type BlogRow } from "@/lib/types";
 import { FadeIn, StaggerGroup } from "@/components/motion/reveal";
 import BlogCard, { PostMeta } from "./_components/BlogCard";
+import ListPagination from "@/components/ListPagination";
 
 const PAGE_SIZE = 9;
 
@@ -49,7 +50,6 @@ export default async function BlogsPage({ searchParams }: { searchParams: Promis
 
   const featured = page === 1 ? posts[0] : undefined;
   const rest = featured ? posts.slice(1) : posts;
-  const pagerClass = "border border-gray-300 px-4 py-2 text-sm";
 
   return (
     <main>
@@ -103,27 +103,12 @@ export default async function BlogsPage({ searchParams }: { searchParams: Promis
                 </StaggerGroup>
               )}
 
-              {totalPages > 1 && (
-                <div className="flex items-center justify-between border-t border-gray-200 pt-6">
-                  {page > 1 ? (
-                    <Link href={page === 2 ? "/blogs" : `/blogs?page=${page - 1}`} className={pagerClass}>
-                      Previous
-                    </Link>
-                  ) : (
-                    <span className={`${pagerClass} opacity-40`}>Previous</span>
-                  )}
-                  <span className="text-sm text-[#1E1E1E]/60">
-                    Page {page} of {totalPages}
-                  </span>
-                  {page < totalPages ? (
-                    <Link href={`/blogs?page=${page + 1}`} className={pagerClass}>
-                      Next
-                    </Link>
-                  ) : (
-                    <span className={`${pagerClass} opacity-40`}>Next</span>
-                  )}
-                </div>
-              )}
+              <ListPagination
+                page={page}
+                totalPages={totalPages}
+                hrefFor={(p) => (p === 1 ? "/blogs" : `/blogs?page=${p}`)}
+                className="border-t border-gray-200 pt-6"
+              />
             </>
           )}
         </div>

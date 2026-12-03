@@ -31,6 +31,8 @@ interface SolidLinkButtonProps {
   children: ReactNode;
   className?: string;
   onClick?: (e: MouseEvent<HTMLAnchorElement>) => void;
+  /** Opens in a new tab, for links to other websites. */
+  newTab?: boolean;
 }
 
 const ArrowIcon = () => (
@@ -45,11 +47,12 @@ const ArrowIcon = () => (
   </svg>
 );
 
-export default function SolidLinkButton({ href, children, className = "", onClick }: SolidLinkButtonProps) {
+export default function SolidLinkButton({ href, children, className = "", onClick, newTab = false }: SolidLinkButtonProps) {
   return (
     <MotionLink
       href={href}
       onClick={onClick}
+      {...(newTab && { target: "_blank", rel: "noopener noreferrer" })}
       initial="rest"
       whileHover="hover"
       className={`bg-white/10 backdrop-blur-[10px] p-0.5 inline-block ${className}`}

@@ -21,10 +21,12 @@ export const metadata: Metadata = {
 
 const details = [
   { icon: Mail, title: "Email", value: "hello@seattlebusinessclub.com" },
-  { icon: MapPin, title: "Location", value: "Capitol Hill, Seattle WA" },
+  { icon: MapPin, title: "Location", value: "Seattle, WA" },
 ];
 
-export default function ContactPage() {
+export default async function ContactPage({ searchParams }: { searchParams: Promise<{ subject?: string }> }) {
+  // Filled in when coming from a service card, e.g. /contact?subject=Media
+  const subject = ((await searchParams).subject ?? "").slice(0, 80);
   return (
     <main>
       <section className="relative overflow-hidden">
@@ -62,7 +64,7 @@ export default function ContactPage() {
             </Reveal>
 
             <Reveal delay={0.1}>
-              <ContactForm />
+              <ContactForm subject={subject} />
             </Reveal>
           </div>
         </div>

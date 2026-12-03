@@ -20,6 +20,7 @@ export default function FilterBar({ options, filters }: { options: Options; filt
 
   function update(changes: Record<string, string>) {
     const next = new URLSearchParams(searchParams);
+    next.delete("page"); // a new filter starts from the first page
     for (const [key, value] of Object.entries(changes)) {
       if (value) next.set(key, value);
       else next.delete(key);

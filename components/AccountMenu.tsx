@@ -80,3 +80,54 @@ export default function AccountMenu({ account }: { account: NavAccount | null | 
     </div>
   );
 }
+
+const row = "block px-2 py-3 text-sm text-white/80 transition-colors hover:bg-white/5 hover:text-white";
+
+/** The account part of the phone and tablet menu: plain links, no dropdown. */
+export function MobileAccount({ account }: { account: NavAccount | null | undefined }) {
+  if (account === undefined) return null;
+
+  if (!account) {
+    return (
+      <div className="flex items-center justify-between gap-4 border-t border-white/10 px-2 pt-4">
+        <Link href="/account/login" className="text-sm font-medium text-white/80 hover:text-white">
+          Log in
+        </Link>
+        <MagneticLinkButton href="/join">Join the Club</MagneticLinkButton>
+      </div>
+    );
+  }
+
+  return (
+    <div className="border-t border-white/10 pt-3">
+      <div className="flex items-center gap-3 px-2 py-2">
+        {account.photo ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={account.photo} alt="" className="size-10 shrink-0 rounded-full object-cover" />
+        ) : (
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#4A5DF9] font-semibold text-white">
+            {account.name[0]?.toUpperCase()}
+          </span>
+        )}
+        <div className="min-w-0">
+          <p className="truncate text-sm font-medium text-white">{account.name}</p>
+          <p className="truncate text-xs text-white/60">{account.email}</p>
+        </div>
+      </div>
+      <Link href="/account" className={row}>
+        My profile
+      </Link>
+      <Link href="/account/orders" className={row}>
+        My orders
+      </Link>
+      {account.admin && (
+        <Link href="/admin/dashboard" className={row}>
+          Admin panel
+        </Link>
+      )}
+      <form action={signOut}>
+        <button className={`${row} w-full text-left`}>Log out</button>
+      </form>
+    </div>
+  );
+}

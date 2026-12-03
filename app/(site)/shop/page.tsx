@@ -23,7 +23,7 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
           .filter((c) => c.parentId === null)
           .map((c) => ({ label: c.name, href: categoryHref(categories, c.id) }))}
       />
-      <ProductListing products={products} params={params} />
+      <ProductListing products={products} params={params} path="/shop" />
     </main>
   );
 }

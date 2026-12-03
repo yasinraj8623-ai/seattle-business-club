@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { ArrowUpRight } from "lucide-react";
 import { Reveal, StaggerGroup, StaggerItem } from "@/components/motion/reveal";
 import { ScrollRevealText } from "@/components/motion/scroll-reveal-text";
 
@@ -56,6 +58,13 @@ export default function ServicesSection() {
                 <p className="text-xs">{item.tag}</p>
               </div>
               <p className="text-sm leading-relaxed text-gray-500">{item.description}</p>
+              <Link
+                href={`/contact?subject=${encodeURIComponent(item.title)}`}
+                className="inline-flex items-center gap-1.5 text-sm font-medium text-[#4A5DF9] after:absolute after:inset-0 hover:underline"
+              >
+                Get in touch
+                <ArrowUpRight className="size-4" />
+              </Link>
             </StaggerItem>
           ))}
         </StaggerGroup>

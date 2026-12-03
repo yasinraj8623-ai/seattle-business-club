@@ -7,6 +7,9 @@ import { Badge } from "@/components/ui/shadcn/badge";
 import { Input } from "@/components/ui/shadcn/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/shadcn/table";
 import StockUpdate from "./StockUpdate";
+import ListPagination from "@/components/ListPagination";
+
+const PRODUCTS_PER_PAGE = 20;
 
 export const LOW_STOCK = 5;
 
@@ -50,6 +53,7 @@ export default function InventoryTable({ initialRows }: { initialRows: Inventory
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<(typeof FILTERS)[number]["value"]>("all");
   const [toggled, setToggled] = useState<Set<string>>(new Set()); // products the admin opened or closed
+  const [page, setPage] = useState(1);
 
   const active = FILTERS.find((f) => f.value === filter)!;
   const term = search.trim().toLowerCase();
@@ -58,11 +62,15 @@ export default function InventoryTable({ initialRows }: { initialRows: Inventory
   );
 
   // One entry per product, listing only the variants that match.
-  const groups = [...new Set(shown.map((r) => r.productId))].map((id) => ({
+  const allGroups = [...new Set(shown.map((r) => r.productId))].map((id) => ({
     id,
     matching: shown.filter((r) => r.productId === id),
     all: rows.filter((r) => r.productId === id),
   }));
+
+  const totalPages = Math.max(1, Math.ceil(allGroups.length / PRODUCTS_PER_PAGE));
+  const current = Math.min(page, totalPages);
+  const groups = allGroups.slice((current - 1) * PRODUCTS_PER_PAGE, current * PRODUCTS_PER_PAGE);
 
   // Searching or filtering opens the results; clicking a product flips that.
   const narrowed = filter !== "all" || term !== "";
@@ -86,6 +94,7 @@ export default function InventoryTable({ initialRows }: { initialRows: Inventory
               onClick={() => {
                 setFilter(f.value);
                 setToggled(new Set());
+                setPage(1);
               }}
               className={`-mb-px flex items-center gap-2 border-b-2 px-4 py-2 text-sm font-medium ${filter === f.value ? "border-[#4A5DF9] text-[#4A5DF9]" : "border-transparent text-gray-500 hover:text-gray-900"}`}
             >
@@ -102,6 +111,7 @@ export default function InventoryTable({ initialRows }: { initialRows: Inventory
           onChange={(e) => {
             setSearch(e.target.value);
             setToggled(new Set());
+            setPage(1);
           }}
           placeholder="Search product or SKU"
           aria-label="Search product or SKU"
@@ -224,6 +234,7 @@ export default function InventoryTable({ initialRows }: { initialRows: Inventory
           </TableBody>
         </Table>
       </div>
+      <ListPagination page={current} totalPages={totalPages} onPage={setPage} />
     </div>
   );
 }

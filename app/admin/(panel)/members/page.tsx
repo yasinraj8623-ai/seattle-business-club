@@ -1,4 +1,5 @@
 import Link from "next/link";
+import ListPagination from "@/components/ListPagination";
 import { z } from "zod";
 import { Badge } from "@/components/ui/shadcn/badge";
 import { Button } from "@/components/ui/shadcn/button";
@@ -133,15 +134,7 @@ export default async function MembersPage({
         </table>
       </div>
 
-      {totalPages > 1 && (
-        <div className="flex items-center justify-end gap-3 text-sm">
-          {page > 1 && <Link href={href(page - 1)}>Previous</Link>}
-          <span className="text-gray-500">
-            Page {page} of {totalPages}
-          </span>
-          {page < totalPages && <Link href={href(page + 1)}>Next</Link>}
-        </div>
-      )}
+      <ListPagination page={page} totalPages={totalPages} hrefFor={href} />
     </div>
   );
 }
