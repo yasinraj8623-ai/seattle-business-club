@@ -43,6 +43,12 @@ export async function inviteMember(memberId: string) {
     return await sendEmail({
       to: member.email,
       subject: "Welcome to the Seattle Business Club",
+      content: {
+        heading: "Welcome to the club",
+        body: `Hi ${member.full_name},\n\nYou are now a member of the Seattle Business Club. Choose your password to open your member account.`,
+        button: { label: "Choose your password", url: link },
+        note: `The link works once and expires soon. If it has expired, use "Forgot password" on the login page:\n${siteUrl()}/account/login`,
+      },
       text: `Hi ${member.full_name},\n\nYou are now a member of the Seattle Business Club.\n\nChoose your password to open your member account:\n${link}\n\nThe link works once and expires soon. If it has expired, use "Forgot password" here:\n${siteUrl()}/account/login`,
     });
   } catch (err) {
@@ -75,6 +81,12 @@ export async function sendPasswordReset(email: string) {
   await sendEmail({
     to: member.email,
     subject: "Choose a new password",
+    content: {
+      heading: "Choose a new password",
+      body: `Hi ${member.full_name},\n\nUse the button below to choose a new password.`,
+      button: { label: "Choose a new password", url: link },
+      note: "If you didn't ask for this, you can ignore this email.",
+    },
     text: `Hi ${member.full_name},\n\nUse this link to choose a new password:\n${link}\n\nIf you didn't ask for this, you can ignore this email.`,
   });
 }

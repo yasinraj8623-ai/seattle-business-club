@@ -29,6 +29,11 @@ export async function requestCancellationByToken(token: string, reason: string):
     await sendEmail({
       to: process.env.NOTIFY_EMAIL,
       subject: `Cancellation request for order ${orderCode(order.orderNumber)}`,
+      content: {
+        heading: "Cancellation request",
+        body: `${order.email ?? "A guest"} asked to cancel order ${orderCode(order.orderNumber)}.${note ? `\n\nReason: ${note}` : ""}\n\nDon't ship it yet.`,
+        button: { label: "Review the order", url: `${siteUrl()}/admin/orders` },
+      },
       text: `${order.email ?? "A guest"} asked to cancel order ${orderCode(order.orderNumber)}.${note ? `\n\nReason: ${note}` : ""}\n\nDon't ship it yet. Review it here: ${siteUrl()}/admin/orders`,
     });
   }

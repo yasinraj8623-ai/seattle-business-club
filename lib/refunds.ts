@@ -49,6 +49,11 @@ export async function refundOrder({ orderId, amountCents, restock, notify }: Ref
     await sendEmail({
       to: order.email,
       subject: `${full ? "Refund" : "Partial refund"} for order ${orderCode(order.order_number)}`,
+      content: {
+        heading: full ? "Your order has been refunded" : "Part of your order has been refunded",
+        body: `We've refunded ${formatMoney(amountCents)} for order ${orderCode(order.order_number)}.\n\nIt usually reaches your card within 5 to 10 business days.`,
+        button: { label: "View your order", url: `${siteUrl()}/orders/${order.access_token}` },
+      },
       text: `We've refunded ${formatMoney(amountCents)} for order ${orderCode(order.order_number)}.\n\nIt usually reaches your card within 5 to 10 business days.\n\nView your order: ${siteUrl()}/orders/${order.access_token}`,
     });
   }

@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 import { sendEmail } from "@/lib/email";
+import { siteUrl } from "@/lib/stripe";
 import { secretDb } from "@/lib/supabase/admin";
 import { applicationSchema } from "@/lib/validation";
 
@@ -62,6 +63,11 @@ export async function submitApplication(_prev: ApplyState, formData: FormData): 
     await sendEmail({
       to: process.env.NOTIFY_EMAIL,
       subject: `New application: ${data.firstName} ${data.lastName}`,
+      content: {
+        heading: "New membership application",
+        body: `${data.firstName} ${data.lastName}\n${data.email}\n${data.linkedin}\n\n${data.whyJoin}`,
+        button: { label: "Review applications", url: `${siteUrl()}/admin/applications` },
+      },
       text: `${data.email}
 ${data.linkedin}
 
